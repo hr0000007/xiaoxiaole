@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>箭头出关</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    color:#22303a;
+    background:
+      radial-gradient(circle at 10% 4%, #dcefff 0%, rgba(220,239,255,0) 44%),
+      radial-gradient(circle at 92% 6%, #e6fbf0 0%, rgba(230,251,240,0) 42%),
+      radial-gradient(circle at 50% 104%, #ffe9f1 0%, rgba(255,233,241,0) 48%),
+      #f4f8fc;
+    display:flex;align-items:center;justify-content:center;
+    min-height:100dvh;padding:10px;overflow:hidden;
+  }
+  .app{
+    width:min(94vw,470px);
+    background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);
+    border:1px solid rgba(40,90,140,.09);
+    border-radius:26px;
+    padding:13px 13px 11px;
+    box-shadow:0 20px 46px -18px rgba(26,64,102,.28), 0 1px 0 #fff inset;
+  }
+
+  /* 顶部 */
+  .head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .logo{
+    width:38px;height:38px;flex:0 0 38px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#eaf6ff,#c9e6ff);
+    box-shadow:0 5px 12px -6px #7bb9ea, 0 0 0 1px #dcecfb inset;
+  }
+  .logo svg{width:21px;height:21px}
+  .title{font-size:17px;font-weight:800;letter-spacing:.6px;line-height:1.2}
+  .sub{font-size:11px;color:#7d90a2;margin-top:2px}
+
+  .hud{display:flex;gap:6px;margin-bottom:7px}
+  .stat{flex:1;background:#f5f9fd;border:1px solid #e6eff8;border-radius:13px;padding:4px 3px 5px;text-align:center;overflow:hidden}
+  .stat .lab{display:block;font-size:10px;color:#8ba0b3;letter-spacing:1.1px;font-weight:600}
+  .stat .val{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+  .stat.left .val{color:#2f7fd1}
+  .stat.time .val{color:#2f9a63}
+  .stat.time.low .val{color:#e0453f;animation:tick .7s infinite}
+  @keyframes tick{0%,100%{opacity:1}50%{opacity:.55}}
+
+  /* 时间条 */
+  .bar{position:relative;height:14px;border-radius:7px;background:#edf3f9;border:1px solid #e4ecf5;overflow:hidden;margin-bottom:9px}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:7px;
+    background:linear-gradient(90deg,#6ddba0,#35b978);transition:width .12s linear, background .3s}
+  .bar.mid i{background:linear-gradient(90deg,#ffd166,#f0932b)}
+  .bar.low i{background:linear-gradient(90deg,#ff8b7a,#e0453f)}
+
+  /* 棋盘 */
+  .board{
+    --cw:20%;
+    position:relative;width:100%;aspect-ratio:1/1;border-radius:22px;
+    background:repeating-conic-gradient(#f6f9fc 0% 25%, #eef4fa 0% 50%) 0 0/calc(var(--cw) * 2) calc(var(--cw) * 2);
+    border:2px solid #e2ecf6;
+    box-shadow:inset 0 3px 12px rgba(40,90,140,.07);
+    touch-action:manipulation;overflow:hidden;user-select:none;
+  }
+  .fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+
+  .tile{position:absolute;top:0;left:0;
+    width:var(--cw);height:var(--cw);
+    padding:3px;z-index:1}
+  .face{
+    width:100%;height:100%;border-radius:26%;position:relative;
+    display:grid;place-items:center;
+    box-shadow:0 3px 0 rgba(28,60,92,.16), inset 0 1.5px 0 rgba(255,255,255,.45);
+    transition:transform .12s ease;
+  }
+  .face[data-dir="0"]{background:linear-gradient(160deg,#79bdf7,#3d8ce0)}
+  .face[data-dir="1"]{background:linear-gradient(160deg,#7ee0a4,#33b573)}
+  .face[data-dir="2"]{background:linear-gradient(160deg,#ffc078,#ee8b12)}
+  .face[data-dir="3"]{background:linear-gradient(160deg,#fa9ecb,#d9539a)}
+  .arw{width:56%;height:56%;color:#fff;filter:drop-shadow(0 1.5px 1px rgba(0,40,70,.28))}
+
+  .tile.bad .face{animation:badShake .34s ease}
+  @keyframes badShake{
+    0%,100%{transform:translate(0,0)}
+    15%{transform:translate(-3px,0) rotate(-3deg)}
+    35%{transform:translate(3px,0) rotate(3deg)}
+    55%{transform:translate(-2px,0) rotate(-2deg)}
+    75%{transform:translate(2px,0) rotate(2deg)}
+  }
+  .tile.bad .face{box-shadow:0 0 0 2.5px #ff5a4d, 0 3px 0 rgba(28,60,92,.16)}
+  .tile.blame .face{box-shadow:0 0 0 3px #ffd23f, 0 0 12px 2px rgba(255,210,63,.85), 0 3px 0 rgba(28,60,92,.16)}
+  .tile.hint .face{animation:hintPulse 1.1s ease-in-out infinite}
+  @keyframes hintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+
+  /* 飘字 */
+  .float{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:15px;color:#fff;
+    text-shadow:0 2px 7px rgba(20,50,80,.5);white-space:nowrap;
+    animation:floatUp .8s cubic-bezier(.2,.9,.3,1) forwards}
+  .float.big{font-size:22px;color:#fff6b8;letter-spacing:1px}
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+    22%{opacity:1;transform:translate(-50%,-78%) scale(1.12)}
+    70%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-170%) scale(1)}
+  }
+
+  /* 按钮 */
+  .tools{display:flex;gap:6px;margin-top:10px}
+  .btn{border:none;font-family:inherit;font-size:13px;font-weight:700;border-radius:13px;padding:9px 0;
+    cursor:pointer;transition:transform .1s ease,box-shadow .1s ease;flex:1}
+  .btn.ghost{background:#f5f9fd;color:#3b6285;border:1px solid #e3eef8;box-shadow:0 2px 0 #eaf1f8}
+  .btn.ghost:active{transform:translateY(2px);box-shadow:none}
+  .btn.ghost.on{background:linear-gradient(180deg,#eafaf1,#d4f3e2);color:#2c8058;border-color:#c8ebd9}
+  .tip{margin-top:8px;text-align:center;font-size:10.5px;color:#93a6b7;line-height:1.5}
+
+  /* 弹层 */
+  .overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:22px;
+    background:rgba(16,38,58,.44);
+    -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+    opacity:1;transition:opacity .24s ease}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .panel{width:min(88vw,318px);background:#fff;border-radius:25px;padding:20px 20px 17px;text-align:center;
+    box-shadow:0 26px 54px -22px rgba(6,24,40,.6);
+    animation:panelIn .34s cubic-bezier(.2,1.25,.4,1)}
+  @keyframes panelIn{0%{transform:translateY(14px) scale(.92);opacity:0}100%{transform:none;opacity:1}}
+  .pico{font-size:40px;line-height:1}
+  .panel h2{margin:8px 0 6px;font-size:20px;letter-spacing:.5px}
+  .panel p{margin:0 0 15px;font-size:12.5px;line-height:1.8;color:#788a99}
+  .panel p b{color:#d3612f}
+  .panel .btns{display:flex;flex-direction:column;gap:8px}
+  .btn.primary{background:linear-gradient(180deg,#5cc6ee,#2b9ed4);color:#fff;box-shadow:0 4px 0 #2183b2;font-size:14px;padding:11px 0}
+  .btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #2183b2}
+
+  /* ===== 用户名 / 排行榜 ===== */
+  .field{width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid #dfe9f2;
+    background:#f7fafc;color:#1f2d3a;font-size:15px;font-weight:700;font-family:inherit;text-align:center;
+    letter-spacing:1.5px;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+  .field::placeholder{color:#a8b8c6;font-weight:500;letter-spacing:.5px}
+  .field:focus{border-color:#2b9ed4;box-shadow:0 0 0 3px rgba(43,158,212,.14)}
+  .ranklist{margin:0 0 14px;max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .rrow{display:flex;align-items:center;gap:7px;padding:8px 9px;border-radius:11px;background:#f7fafc;
+    border:1px solid #e8eff5;margin-bottom:6px;font-size:12.5px;color:#28323c}
+  .rrow .no{width:19px;flex:0 0 19px;text-align:center;font-weight:900;color:#a8b8c6;font-size:12px}
+  .rrow .nm{flex:1;min-width:0;text-align:left;font-weight:700;color:#22303c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rrow .sc{font-weight:900;color:#2b9ed4;font-variant-numeric:tabular-nums}
+  .rrow .sc .u{font-size:9.5px;font-weight:700;color:#9fb0bd;margin-left:1px}
+  .rrow .tm{font-weight:800;color:#3d8f68;font-variant-numeric:tabular-nums;min-width:48px;text-align:right;font-size:12px}
+  .rrow.me{border-color:#2b9ed4;background:linear-gradient(90deg,rgba(43,158,212,.14),#f7fafc)}
+  .rrow.t1 .no{color:#e0a13a}.rrow.t2 .no{color:#93a4b3}.rrow.t3 .no{color:#c98a5a}
+  .rrow.empty{justify-content:center;color:#9fb0bd;font-size:12px}
+  .rkhead{display:flex;align-items:center;gap:7px;padding:0 9px 4px;font-size:10px;color:#a8b8c6;letter-spacing:.5px}
+  .rkhead .nm{flex:1;text-align:left}
+  .rkhead .sc{min-width:34px;text-align:right}
+  .rkhead .tm{min-width:48px;text-align:right}
+
+  /* 头像式图标 */
+  .logo{background:none!important;padding:0;overflow:hidden;border-radius:13px}
+  .logo svg{width:100%;height:100%;display:block}
+  .logo .av{width:100%;height:100%;display:block}
+
+  .chbar{margin:-4px 0 12px;padding:9px 11px;border-radius:12px;font-size:12px;line-height:1.6;display:none;
+    background:rgba(255,176,58,.14);border:1px solid rgba(255,176,58,.45)}
+  .chbar b{color:#d97b16}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <div class="logo"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="av">
+        <defs>
+          <linearGradient id="acBG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b4ec"/><stop offset="1" stop-color="#1a6b9f"/></linearGradient>
+          <linearGradient id="acAR" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf9ff"/></linearGradient>
+        </defs>
+        <rect width="40" height="40" rx="13" fill="url(#acBG)"/>
+        <g fill="#ffffff" opacity="0.22">
+          <rect x="5" y="5" width="8" height="8" rx="2.4"/><rect x="16" y="5" width="8" height="8" rx="2.4"/><rect x="27" y="5" width="8" height="8" rx="2.4"/>
+          <rect x="5" y="16" width="8" height="8" rx="2.4"/><rect x="27" y="16" width="8" height="8" rx="2.4"/>
+          <rect x="5" y="27" width="8" height="8" rx="2.4"/><rect x="16" y="27" width="8" height="8" rx="2.4"/><rect x="27" y="27" width="8" height="8" rx="2.4"/>
+        </g>
+        <path d="M20 29V15.6" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M20 9.4l6.6 8H13.4z" fill="#ffffff"/>
+        <circle cx="33.6" cy="8.4" r="1.4" fill="#ffffff" opacity="0.65"/>
+      </svg></div>
+    <div>
+      <div class="title">箭头出关</div>
+      <div class="sub" id="who">点箭头，前面一路通才会飞出去</div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="stat"><span class="lab">关卡</span><span class="val" id="lvl">1</span></div>
+    <div class="stat left"><span class="lab">剩余箭头</span><span class="val" id="left">0</span></div>
+    <div class="stat time" id="statTime"><span class="lab">时间</span><span class="val" id="time">30</span></div>
+  </div>
+
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+
+  <div class="board" id="board">
+    <div class="fx" id="fx"></div>
+  </div>
+
+  <div class="tools">
+    <button class="btn ghost" id="btnHint">💡 提示</button>
+    <button class="btn ghost on" id="btnSound">🔊 音效</button>
+    <button class="btn ghost" id="btnRank">🏆 排行</button>
+    <button class="btn ghost" id="btnReset">↻ 重开</button>
+  </div>
+  <div class="tip" id="tip">轻点任意箭头开始计时 · 被挡住的箭头会抖一下</div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="panel">
+    <div class="pico" id="oico">🎉</div>
+    <h2 id="otitle">清空啦！</h2>
+    <p id="odesc">—</p>
+    <div class="btns">
+      <button class="btn primary" id="obtn">下一关 →</button>
+      <button class="btn ghost" id="obtn2">再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="gate">
+  <div class="panel">
+    <div class="pico">➡️</div>
+    <h2>先留个名字</h2>
+    <p>同名回来会接着上次的关卡玩，排行榜按名字记关数</p>
+    <div class="chbar" id="chBar"></div>
+    <input class="field" id="nameIn" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="输入名字">
+    <div class="btns">
+      <button class="btn primary" id="btnStart">开始游戏 →</button>
+    </div>
+    <div id="gateRank" style="margin-top:16px"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="rankOv">
+  <div class="panel">
+    <div class="pico">🏆</div>
+    <h2>本机排行榜</h2>
+    <p id="rankSub">按累计通关关数排名</p>
+    <div id="rankList"></div>
+    <div class="btns">
+      <button class="btn primary" id="rankClose">继续玩</button>
+      <button class="btn ghost" id="rankShare">📤 分享战绩</button>
+      <button class="btn ghost" id="rankSwitch">换个名字</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var DIRS = [[-1,0],[0,1],[1,0],[0,-1]];
+  var SVG = '<svg class="arw" viewBox="0 0 24 24">'
+          + '<path d="M12 19.4V6.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>'
+          + '<path d="M6.2 12.4 12 6.5l5.8 5.9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+          + '</svg>';
+
+  var boardEl  = document.getElementById('board');
+  var fxEl     = document.getElementById('fx');
+  var elLvl    = document.getElementById('lvl');
+  var elLeft   = document.getElementById('left');
+  var elTime   = document.getElementById('time');
+  var statTime = document.getElementById('statTime');
+  var barEl    = document.getElementById('bar');
+  var barFill  = document.getElementById('barFill');
+  var tipEl    = document.getElementById('tip');
+  var overlay  = document.getElementById('overlay');
+  var oIco     = document.getElementById('oico');
+  var oTitle   = document.getElementById('otitle');
+  var oDesc    = document.getElementById('odesc');
+  var oMain    = document.getElementById('obtn');
+  var oSub     = document.getElementById('obtn2');
+
+  var N = 5;
+  var cells = [];
+  var els = {};
+  var seq = 0;
+  var level = 1, remain = 0, total = 0;
+  var timeLimit = 30, timeLeft = 30;
+  var started = false, over = false, locked = false;
+  var lastTs = 0, rafId = 0;
+  var soundOn = true, actx = null, hintTimer = null, blameTimer = null;
+  var bestLv = 1;
+  try { bestLv = parseInt(localStorage.getItem('arrowBestLv') || '1', 10) || 1; } catch(e){ bestLv = 1; }
+
+  function rndInt(n){ return Math.floor(Math.random() * n); }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function buzz(p){ if(navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
+
+  /* ================= 音效 ================= */
+  function initAudio(){
+    try{
+      if(!actx && (window.AudioContext || window.webkitAudioContext)){
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if(actx && actx.state === 'suspended') actx.resume();
+    }catch(e){}
+  }
+  function beep(freq, dur, type, vol, delay){
+    if(!soundOn || !actx) return;
+    try{
+      var t0 = actx.currentTime + (delay || 0);
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.08));
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0); o.stop(t0 + (dur || 0.08) + 0.03);
+    }catch(e){}
+  }
+  function sndFly(){ beep(760, 0.07, 'sine', 0.045); beep(1180, 0.05, 'sine', 0.025, 0.035); }
+  function sndBlock(){ beep(165, 0.11, 'square', 0.035); }
+  function sndClear(){ [523,659,784,1046].forEach(function(f,i){ beep(f, 0.15, 'sine', 0.05, i*0.09); }); }
+  function sndFail(){ beep(330, 0.15, 'sine', 0.05); beep(220, 0.25, 'sine', 0.05, 0.15); }
+
+  /* ================= 关卡生成（反向构造，保证可解） ================= */
+  function rayFree(g, n, r, c, d){
+    var dr = DIRS[d][0], dc = DIRS[d][1];
+    var rr = r + dr, cc = c + dc;
+    while(rr >= 0 && rr < n && cc >= 0 && cc < n){
+      if(g[rr][cc] !== null) return false;
+      rr += dr; cc += dc;
+    }
+    return true;
+  }
+  function rayLen(n, r, c, d){
+    if(d === 0) return r;
+    if(d === 2) return n - 1 - r;
+    if(d === 3) return c;
+    return n - 1 - c;
+  }
+  function firstBlocker(g, n, r, c, d){
+    var dr = DIRS[d][0], dc = DIRS[d][1];
+    var rr = r + dr, cc = c + dc;
+    while(rr >= 0 && rr < n && cc >= 0 && cc < n){
+      if(g[rr][cc] !== null) return [rr, cc];
+      rr += dr; cc += dc;
+    }
+    return null;
+  }
+
+  function genGrid(n, want){
+    var g = [];
+    for(var i = 0; i < n; i++){ g.push([]); for(var j = 0; j < n; j++) g[i].push(null); }
+    var placed = 0, guard = 0;
+    while(placed < want && guard < 4000){
+      guard++;
+      var cands = [];
+      for(var r = 0; r < n; r++){
+        for(var c = 0; c < n; c++){
+          if(g[r][c] !== null) continue;
+          for(var d = 0; d < 4; d++) if(rayFree(g, n, r, c, d)) cands.push([r, c, d]);
+        }
+      }
+      if(!cands.length) break;
+      var pool = [];
+      for(var k = 0; k < cands.length; k++){
+        if(rayLen(n, cands[k][0], cands[k][1], cands[k][2]) > 0) pool.push(cands[k]);
+      }
+      var src = (pool.length && Math.random() < 0.85) ? pool : cands;
+      var pick = src[rndInt(src.length)];
+      g[pick[0]][pick[1]] = pick[2];
+      placed++;
+    }
+    return g;
+  }
+
+  /* ================= 渲染 ================= */
+  function makeTile(r, c, d){
+    var el = document.createElement('div');
+    el.className = 'tile';
+    el.style.transform = 'translate(' + (c*100) + '%,' + (r*100) + '%)';
+    var face = document.createElement('div');
+    face.className = 'face';
+    face.dataset.dir = d;
+    face.innerHTML = SVG;
+    face.querySelector('.arw').style.transform = 'rotate(' + (d * 90) + 'deg)';
+    el.appendChild(face);
+    boardEl.appendChild(el);
+    var id = ++seq;
+    els[id] = el;
+    return id;
+  }
+
+  function renderAll(){
+    var old = boardEl.querySelectorAll('.tile');
+    for(var i = 0; i < old.length; i++) old[i].remove();
+    els = {};
+    for(var r = 0; r < N; r++){
+      for(var c = 0; c < N; c++){
+        var d = cells[r][c];
+        if(d === null) continue;
+        cells[r][c] = { dir: d, id: makeTile(r, c, d) };
+      }
+    }
+  }
+
+  function countArrows(){
+    var n = 0;
+    for(var r = 0; r < N; r++) for(var c = 0; c < N; c++) if(cells[r][c]) n++;
+    return n;
+  }
+
+  /* ================= 界面 ================= */
+  function updateHud(){
+    elLvl.textContent = level;
+    elLeft.textContent = remain;
+    elTime.textContent = Math.max(0, Math.ceil(timeLeft));
+    var p = timeLimit ? Math.max(0, timeLeft / timeLimit) : 0;
+    barFill.style.width = (p * 100).toFixed(1) + '%';
+    barEl.className = 'bar' + (p <= 0.2 ? ' low' : (p <= 0.45 ? ' mid' : ''));
+    statTime.className = 'stat time' + (p <= 0.2 ? ' low' : '');
+  }
+
+  function floatText(txt, r, c, cls){
+    var d = document.createElement('div');
+    d.className = 'float' + (cls ? ' ' + cls : '');
+    d.textContent = txt;
+    d.style.left = (((c + 0.5) / N) * 100) + '%';
+    d.style.top = (((r + 0.5) / N) * 100) + '%';
+    fxEl.appendChild(d);
+    setTimeout(function(){ d.remove(); }, 850);
+  }
+
+  /* ================= 计时 ================= */
+  function startTimer(){
+    started = true;
+    tipEl.textContent = '计时中 · 找一路通到边的箭头，点它飞出去';
+    lastTs = performance.now();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+  function tick(now){
+    if(!started || over || locked) return;
+    var dt = (now - lastTs) / 1000;
+    lastTs = now;
+    timeLeft -= dt;
+    if(timeLeft <= 0){
+      timeLeft = 0;
+      updateHud();
+      fail();
+      return;
+    }
+    updateHud();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* ================= 点击 ================= */
+  function canExit(r, c, d){
+    return rayFree(cellsToDirs(), N, r, c, d);
+  }
+  function cellsToDirs(){
+    var g = [];
+    for(var i = 0; i < N; i++){
+      g.push([]);
+      for(var j = 0; j < N; j++) g[i].push(cells[i][j] ? cells[i][j].dir : null);
+    }
+    return g;
+  }
+
+  function tapCell(r, c){
+    if(over || locked) return;
+    var t = cells[r][c];
+    if(!t) return;
+    initAudio();
+    if(!started) startTimer();
+    clearHint();
+
+    if(canExit(r, c, t.dir)){
+      flyOut(r, c, t);
+    } else {
+      blockFeedback(r, c, t);
+    }
+  }
+
+  function flyOut(r, c, t){
+    var el = els[t.id];
+    if(!el) return;
+    var d = t.dir;
+    var off = DIRS[d];
+    var dist = N + 1.6;
+    var tx = (c + off[1] * dist) * 100;
+    var ty = (r + off[0] * dist) * 100;
+    var span = Math.max(1, rayLen(N, r, c, d) + 1);
+    var dur = 0.22 + span * 0.028;
+
+    el.style.zIndex = 9;
+    el.style.transition = 'transform ' + dur.toFixed(2) + 's cubic-bezier(.4,0,.85,.4), opacity ' + dur.toFixed(2) + 's ease-in';
+    el.style.transform = 'translate(' + tx + '%,' + ty + '%) scale(1.06)';
+    el.style.opacity = '0';
+
+    cells[r][c] = null;
+    remain--;
+    updateHud();
+    sndFly();
+    buzz(8);
+
+    setTimeout(function(){ el.remove(); delete els[t.id]; }, dur * 1000 + 40);
+
+    if(remain <= 0) win();
+  }
+
+  function blockFeedback(r, c, t){
+    var el = els[t.id];
+    if(el){
+      el.classList.remove('bad');
+      void el.offsetWidth;
+      el.classList.add('bad');
+      setTimeout(function(){ el.classList.remove('bad'); }, 380);
+    }
+    var bl = firstBlocker(cellsToDirs(), N, r, c, t.dir);
+    if(bl){
+      var bt = cells[bl[0]][bl[1]];
+      var bel = bt && els[bt.id];
+      if(bel){
+        clearTimeout(blameTimer);
+        var prevs = boardEl.querySelectorAll('.tile.blame');
+        for(var i = 0; i < prevs.length; i++) prevs[i].classList.remove('blame');
+        bel.classList.add('blame');
+        blameTimer = setTimeout(function(){ bel.classList.remove('blame'); }, 760);
+      }
+    }
+    sndBlock();
+    buzz([18, 40, 18]);
+  }
+
+  /* ================= 胜负 ================= */
+  function win(){
+    over = true;
+    started = false;
+    cancelAnimationFrame(rafId);
+    if(level > bestLv){
+      bestLv = level;
+      try { localStorage.setItem('arrowBestLv', String(bestLv)); } catch(e){}
+    }
+    rkOnWin(timeLimit - timeLeft);
+    floatText('CLEAN!', N/2 - 0.5, N/2 - 0.5, 'big');
+    sndClear();
+    buzz([15, 40, 15, 40, 60]);
+    setTimeout(function(){
+      oIco.textContent = '🎉';
+      oTitle.textContent = '第 ' + level + ' 关清空！';
+      var used = (timeLimit - timeLeft);
+      oDesc.innerHTML = '用时 <b>' + used.toFixed(1) + '</b> 秒 · 剩余 <b>' + Math.ceil(timeLeft) + '</b> 秒<br>共拆掉 ' + total + ' 个箭头' + rkSuffix();
+      oMain.textContent = '下一关 →';
+      oMain.dataset.act = 'next';
+      oSub.textContent = '再玩本关';
+      oSub.dataset.act = 'retry';
+      overlay.classList.remove('hidden');
+    }, 520);
+  }
+
+  function fail(){
+    over = true;
+    started = false;
+    cancelAnimationFrame(rafId);
+    sndFail();
+    buzz([30, 60, 30]);
+    oIco.textContent = '⏰';
+    oTitle.textContent = '时间到啦';
+    oDesc.innerHTML = '还剩 <b>' + remain + '</b> 个箭头没拆<br>再快一点点就够了';
+    oMain.textContent = '再来一次';
+    oMain.dataset.act = 'retry';
+    oSub.textContent = '回到第一关';
+    oSub.dataset.act = 'first';
+    overlay.classList.remove('hidden');
+  }
+
+  /* ================= 提示 ================= */
+  function clearHint(){
+    var hs = boardEl.querySelectorAll('.tile.hint');
+    for(var i = 0; i < hs.length; i++) hs[i].classList.remove('hint');
+  }
+  function scheduleHint(){
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){
+      if(over || locked || !started) return;
+      var found = findMovable();
+      if(!found) return;
+      var t = cells[found[0]][found[1]];
+      var el = t && els[t.id];
+      if(el) el.classList.add('hint');
+      setTimeout(clearHint, 2600);
+    }, 5200);
+  }
+  function findMovable(){
+    for(var r = 0; r < N; r++){
+      for(var c = 0; c < N; c++){
+        var t = cells[r][c];
+        if(t && canExit(r, c, t.dir)) return [r, c];
+      }
+    }
+    return null;
+  }
+
+  /* ================= 关卡 ================= */
+  var TABLE = [
+    { n: 5, dens: 0.50, t: 1.30, slack: 7 },
+    { n: 6, dens: 0.58, t: 1.25, slack: 6 },
+    { n: 6, dens: 0.72, t: 1.20, slack: 5 },
+    { n: 7, dens: 0.68, t: 1.15, slack: 5 },
+    { n: 7, dens: 0.80, t: 1.10, slack: 4 },
+    { n: 8, dens: 0.72, t: 1.05, slack: 4 },
+    { n: 8, dens: 0.82, t: 1.00, slack: 3 }
+  ];
+
+  function levelConf(lv){
+    if(lv <= TABLE.length) return TABLE[lv - 1];
+    var extra = lv - TABLE.length;
+    return {
+      n: 8,
+      dens: Math.min(0.86, 0.82 + extra * 0.01),
+      t: Math.max(0.95, 1.00 - extra * 0.01),
+      slack: 4
+    };
+  }
+
+  function startLevel(lv){
+    level = lv;
+    var conf = levelConf(lv);
+    N = conf.n;
+    boardEl.style.setProperty('--cw', (100 / N) + '%');
+
+    var want = Math.round(N * N * conf.dens);
+    var g = genGrid(N, want);
+
+    cells = [];
+    for(var r = 0; r < N; r++){
+      cells.push([]);
+      for(var c = 0; c < N; c++) cells[r].push(g[r][c] === null ? null : g[r][c]);
+    }
+    renderAll();
+
+    total = countArrows();
+    remain = total;
+    timeLimit = Math.round(total * conf.t + conf.slack);
+    timeLeft = timeLimit;
+    started = false; over = false; locked = false;
+    cancelAnimationFrame(rafId);
+    clearTimeout(hintTimer);
+    overlay.classList.add('hidden');
+    tipEl.textContent = '轻点任意箭头开始计时 · 被挡住的箭头会抖一下';
+
+    updateHud();
+    scheduleHint();
+  }
+
+  /* ================= 交互 ================= */
+  function cellFromEvent(e){
+    var rect = boardEl.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var y = e.clientY - rect.top;
+    if(x < 0 || y < 0 || x > rect.width || y > rect.height) return null;
+    var c = Math.min(N - 1, Math.max(0, Math.floor(x / rect.width * N)));
+    var r = Math.min(N - 1, Math.max(0, Math.floor(y / rect.height * N)));
+    return { r: r, c: c };
+  }
+
+  boardEl.addEventListener('pointerdown', function(e){
+    if(over) return;
+    initAudio();
+    var p = cellFromEvent(e);
+    if(!p) return;
+    e.preventDefault();
+    tapCell(p.r, p.c);
+    scheduleHint();
+  });
+
+  /* ================= 按钮 ================= */
+  document.getElementById('btnHint').addEventListener('click', function(){
+    if(over || !started) return;
+    clearHint();
+    var f = findMovable();
+    if(!f) return;
+    var t = cells[f[0]][f[1]];
+    var el = t && els[t.id];
+    if(el){
+      el.classList.add('hint');
+      setTimeout(clearHint, 2600);
+    }
+  });
+
+  var btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', function(){
+    soundOn = !soundOn;
+    btnSound.classList.toggle('on', soundOn);
+    btnSound.textContent = soundOn ? '🔊 音效' : '🔇 静音';
+    if(soundOn){ initAudio(); sndFly(); }
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function(){
+    startLevel(level);
+  });
+
+  oMain.addEventListener('click', function(){
+    startLevel(oMain.dataset.act === 'next' ? level + 1 : level);
+  });
+  oSub.addEventListener('click', function(){
+    startLevel(oSub.dataset.act === 'first' ? 1 : level);
+  });
+
+  window.addEventListener('resize', updateHud);
+
+  /* ================= 启动 ================= */
+  startLevel(1);
+
+  /* ================= 用户名与排行榜 ================= */
+  var RK_KEY = 'ac_rank_v1', RK_NAME = 'axw_name', RK_MODE = 'time';
+  var RK_DATA = rkLoad(), rkMe = '';
+  var rkWhoEl = document.getElementById('who');
+  var RK_SUB = rkWhoEl ? rkWhoEl.textContent : '';
+
+  function rkLoad(){
+    try{
+      var o = JSON.parse(localStorage.getItem(RK_KEY) || '{}');
+      if(!o || typeof o !== 'object') o = {};
+      if(!o.users || typeof o.users !== 'object') o.users = {};
+      return o;
+    }catch(e){ return { users: {} }; }
+  }
+  function rkSave(){ try{ localStorage.setItem(RK_KEY, JSON.stringify(RK_DATA)); }catch(e){} }
+  function rkRec(n){
+    if(!RK_DATA.users[n]) RK_DATA.users[n] = { cleared: 0, level: 1, best: 0, ts: 0 };
+    var r = RK_DATA.users[n];
+    r.cleared = r.cleared || 0; r.level = r.level || 1; r.best = r.best || 0; r.ts = r.ts || 0;
+    return r;
+  }
+  function rkList(){
+    var a = [];
+    for(var k in RK_DATA.users){
+      if(!Object.prototype.hasOwnProperty.call(RK_DATA.users, k)) continue;
+      var v = RK_DATA.users[k];
+      a.push({ name: k, cleared: v.cleared || 0, level: v.level || 1, best: v.best || 0, ts: v.ts || 0 });
+    }
+    a.sort(function(x, y){
+      if(y.cleared !== x.cleared) return y.cleared - x.cleared;
+      if(RK_MODE === 'score'){ if(y.best !== x.best) return y.best - x.best; }
+      else { if(x.best !== y.best) return (x.best || 1e9) - (y.best || 1e9); }
+      return x.ts - y.ts;
+    });
+    return a;
+  }
+  function rkRankOf(){ var l = rkList(); for(var i = 0; i < l.length; i++) if(l[i].name === rkMe) return i + 1; return 0; }
+  function rkEsc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function rkVal(v){ if(!v) return '—'; return RK_MODE === 'score' ? (v + '<span class="u">分</span>') : (v.toFixed(1) + 's'); }
+  function rkHtml(limit){
+    var list = rkList();
+    if(!list.length) return '<div class="rrow empty">还没有人上榜，你先来</div>';
+    var h = '<div class="rkhead"><span class="no"></span><span class="nm">名字</span><span class="sc">关数</span><span class="tm">'
+          + (RK_MODE === 'score' ? '最高分' : '最快') + '</span></div>';
+    for(var i = 0; i < list.length && i < (limit || 30); i++){
+      var it = list[i], cls = 'rrow' + (it.name === rkMe ? ' me' : '') + (i < 3 ? ' t' + (i + 1) : '');
+      h += '<div class="' + cls + '"><span class="no">' + (i + 1) + '</span>'
+         + '<span class="nm">' + rkEsc(it.name) + '</span>'
+         + '<span class="sc">' + it.cleared + '<span class="u">关</span></span>'
+         + '<span class="tm">' + rkVal(it.best) + '</span></div>';
+    }
+    return h;
+  }
+  function rkWho(){
+    if(!rkWhoEl) return;
+    if(!rkMe){ rkWhoEl.textContent = RK_SUB; return; }
+    rkWhoEl.innerHTML = '玩家 <b style="color:#2b9ed4">' + rkEsc(rkMe) + '</b> · 累计 ' + rkRec(rkMe).cleared + ' 关 · 本机第 ' + rkRankOf() + ' 名';
+  }
+  function rkOnWin(val){
+    if(!rkMe) return;
+    var r = rkRec(rkMe);
+    r.cleared = r.cleared + 1;
+    r.level = level + 1;
+    if(RK_MODE === 'score'){ if(val > r.best) r.best = val; }
+    else { if(!r.best || val < r.best) r.best = val; }
+    r.ts = Date.now();
+    rkSave(); rkWho();
+  }
+  function rkSuffix(){
+    if(!rkMe) return '';
+    var r = rkRec(rkMe);
+    return '<br>' + rkEsc(rkMe) + ' 累计 <b>' + r.cleared + '</b> 关 · 本机第 <b>' + rkRankOf() + '</b> 名';
+  }
+
+  var gateEl = document.getElementById('gate');
+  var gateIn = document.getElementById('nameIn');
+  var gateRk = document.getElementById('gateRank');
+  var rankOv = document.getElementById('rankOv');
+  var rankListEl = document.getElementById('rankList');
+  var rankSubEl = document.getElementById('rankSub');
+
+  function rkOpenGate(){
+    rankOv.classList.add('hidden');
+    gateRk.innerHTML = rkHtml(3);
+    gateEl.classList.remove('hidden');
+    try{ if(rkMe) gateIn.value = rkMe; }catch(e){}
+  }
+  function rkEnter(){
+    var name = (gateIn.value || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+    if(!name){
+      gateIn.focus();
+      gateIn.style.borderColor = '#ff5db1';
+      setTimeout(function(){ gateIn.style.borderColor = ''; }, 700);
+      return;
+    }
+    rkMe = name;
+    try{ localStorage.setItem(RK_NAME, rkMe); }catch(e){}
+    var r = rkRec(rkMe);
+    r.ts = Date.now();
+    rkSave();
+    gateEl.classList.add('hidden');
+    rkWho();
+    initAudio();
+    startLevel(Math.max(1, Math.min(99, r.level || 1)));
+    try{ gateIn.blur(); }catch(e){}
+  }
+  document.getElementById('btnStart').addEventListener('click', rkEnter);
+  gateIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); rkEnter(); } });
+  document.getElementById('btnRank').addEventListener('click', function(){
+    rankListEl.innerHTML = rkHtml(30);
+    rankSubEl.innerHTML = rkMe ? ('你目前 <b>' + rkRec(rkMe).cleared + '</b> 关，排第 <b>' + rkRankOf() + '</b> 名') : '按累计通关关数排名';
+    rankOv.classList.remove('hidden');
+  });
+  document.getElementById('rankClose').addEventListener('click', function(){ rankOv.classList.add('hidden'); });
+  document.getElementById('rankSwitch').addEventListener('click', function(){ rkOpenGate(); });
+
+
+  function rkCopy(t){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.top = '-999px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta); return ok;
+    }catch(e){ return false; }
+  }
+  function rkToast(msg){
+    var d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:99;'
+      + 'background:rgba(18,24,38,.95);color:#fff;font-size:12.5px;padding:10px 16px;border-radius:12px;'
+      + 'box-shadow:0 10px 26px -10px #000;max-width:86vw;text-align:center;line-height:1.55';
+    document.body.appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 2800);
+  }
+  function rkBase(){
+    if(location.origin && location.origin !== 'null') return location.origin + location.pathname;
+    return location.pathname;
+  }
+  function rkShare(){
+    var nm = rkMe || '玩家';
+    var r = rkRec(nm);
+    var url = rkBase() + '?ch=' + encodeURIComponent(nm) + ',' + r.cleared;
+    var txt = '我在「箭头出关」通关 ' + r.cleared + ' 关，你能超过我吗？';
+    if(navigator.share){
+      navigator.share({ title: '箭头出关', text: txt, url: url }).catch(function(){});
+      return;
+    }
+    if(rkCopy(txt + ' ' + url)) rkToast('已复制，粘贴到微信里发给朋友');
+    else window.prompt('复制这条发给朋友：', txt + ' ' + url);
+  }
+  document.getElementById('rankShare').addEventListener('click', rkShare);
+
+  (function(){
+    var last = '';
+    try{ last = localStorage.getItem(RK_NAME) || ''; }catch(e){}
+    if(last) gateIn.value = last;
+    rkOpenGate();
+
+    try{
+      var qs = (location.search || '').replace(/^\?/, '');
+      var arr = qs ? qs.split('&') : [];
+      for(var qi = 0; qi < arr.length; qi++){
+        var kv = arr[qi].split('=');
+        if(kv[0] !== 'ch') continue;
+        var vv = decodeURIComponent(kv[1] || '').split(',');
+        var cnm = (vv[0] || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+        var csc = parseInt(vv[1], 10) || 0;
+        if(!cnm || csc <= 0) continue;
+        var ce = rkRec(cnm);
+        if(csc > ce.cleared){ ce.cleared = csc; ce.ts = Date.now(); rkSave(); }
+        var bar = document.getElementById('chBar');
+        if(bar){
+          bar.style.display = 'block';
+          bar.innerHTML = '🔥 好友挑战：<b>' + rkEsc(cnm) + '</b> 已通关 <b>' + csc + '</b> 关，超过他！';
+        }
+      }
+    }catch(e){}
+  })();
+
+})();
+</script>
+</body>
+</html>
