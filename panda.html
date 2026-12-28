@@ -291,6 +291,174 @@
 </div>
 
 <script>
+/*LB-SHARED*/
+/* ===== 共用排行榜 LB：九款游戏共用一张榜、共用一个昵称 ===== */
+var LB=(function(){
+'use strict';
+var NAME_KEY='xxl_name';
+var S_CLR=[['pm_rank_v1','胖达三消',10],['ac_rank_v1','箭头出关',10],['axw_rank_v1','缠绕箭头',10]];
+
+function rd(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'{}'); return (o&&typeof o==='object')?o:{} }catch(e){ return {} } }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+function name(){ try{ return (localStorage.getItem(NAME_KEY)||'').trim() }catch(e){ return '' } }
+function setName(v){ try{ if(v) localStorage.setItem(NAME_KEY,String(v).trim()) }catch(e){} }
+
+function all(){
+  var map={};
+  function put(n){ if(!n) return null; if(!map[n]) map[n]={name:n,total:0,parts:[]}; return map[n] }
+  for(var i=0;i<S_CLR.length;i++){
+    var c=S_CLR[i], u=(rd(c[0]).users)||{};
+    for(var n in u){
+      if(!Object.prototype.hasOwnProperty.call(u,n)) continue;
+      var clr=(u[n]&&u[n].cleared)||0; if(clr<=0) continue;
+      var p=put(n); p.total+=clr*c[2]; p.parts.push({l:c[1],v:clr*c[2],t:clr+' 关'});
+    }
+  }
+  var bd=rd('bd_rank_v1');
+  for(var b in bd){
+    if(!Object.prototype.hasOwnProperty.call(bd,b)) continue;
+    var e=bd[b]||{}, w=e.w||0, d=e.d||0, pts=w*30+d*10;
+    if(pts<=0) continue;
+    var q=put(b); q.total+=pts; q.parts.push({l:'棋类五款',v:pts,t:w+' 胜 '+d+' 平'});
+  }
+  var dg=rd('dg_rank_v1');
+  for(var g in dg){
+    if(!Object.prototype.hasOwnProperty.call(dg,g)) continue;
+    var f=dg[g]||{}, gw=f.w||0, gd=f.d||0, gp=gw*10+gd*15;
+    if(gp<=0) continue;
+    var r=put(g); r.total+=gp; r.parts.push({l:'你猜我画',v:gp,t:gw+' 猜中 '+gd+' 我画'});
+  }
+  var arr=[]; for(var k in map) if(Object.prototype.hasOwnProperty.call(map,k)) arr.push(map[k]);
+  arr.sort(function(a,b){ return b.total-a.total || (a.name<b.name?-1:1) });
+  return arr;
+}
+
+function rankOf(n){ if(!n) return 0; var a=all(); for(var i=0;i<a.length;i++) if(a[i].name===n) return i+1; return 0 }
+
+function partsTxt(x){ return x.parts.map(function(p){ return p.l+' '+p.v }).join(' · ') }
+
+function compact(limit){
+  var a=all(), me=name();
+  if(!a.length) return '<div style="color:#8a97ab;font-size:13px;padding:10px 2px;text-align:center">还没有记录，玩一局就上榜</div>';
+  var n=limit||3, h='';
+  for(var i=0;i<a.length&&i<n;i++){
+    var x=a[i];
+    var bg = i===0?'#ffc53d' : (i===1?'#cdd8e8' : (i===2?'#e2a878':'rgba(128,140,160,.22)'));
+    var fg = i<3?'#20242e':'inherit';
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid rgba(128,140,160,.18)">'
+      +'<i style="font-style:normal;font-size:11px;width:18px;height:18px;line-height:18px;text-align:center;border-radius:6px;background:'+bg+';color:'+fg+'">'+(i+1)+'</i>'
+      +'<span style="flex:1;min-width:0;font-size:13px;font-weight:600;color:inherit;opacity:'+(x.name===me?'1':'.85')+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name)+'</span>'
+      +'<b style="font-size:14px;color:#16a34a">'+x.total+'</b></div>';
+  }
+  return h;
+}
+
+var CSS='#lbOv{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;'
+ +'background:rgba(5,9,18,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'
+ +'#lbOv.on{display:flex}'
+ +'.lbCard{width:100%;max-width:420px;max-height:82vh;overflow:hidden;display:flex;flex-direction:column;'
+ +'background:linear-gradient(180deg,#151d2e,#0d1421);border:1px solid rgba(255,255,255,.12);border-radius:20px;'
+ +'box-shadow:0 24px 60px -18px #000;color:#e8f1ff;font-family:inherit}'
+ +'.lbHd{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px}'
+ +'.lbHd h3{margin:0;font-size:17px;font-weight:700;letter-spacing:.5px}'
+ +'.lbX{width:30px;height:30px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#c9d7ef;font-size:16px}'
+ +'.lbSub{padding:0 16px 10px;font-size:12px;color:#7c8bab;line-height:1.6}'
+ +'.lbMe{margin:0 16px 8px;padding:9px 12px;border-radius:12px;background:rgba(255,215,106,.1);border:1px solid rgba(255,215,106,.28);font-size:12.5px;color:#ffe7a8}'
+ +'.lbList{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px 4px}'
+ +'.lbRow{display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06)}'
+ +'.lbRow i{font-style:normal;font-size:11px;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:7px;'
+ +'background:rgba(255,255,255,.1);color:#c7d5ee}'
+ +'.lbRow.t1 i{background:#ffd76a;color:#20242e}.lbRow.t2 i{background:#d6e2f5;color:#20242e}.lbRow.t3 i{background:#e0a877;color:#20242e}'
+ +'.lbRow .nmx{flex:1;min-width:0}.lbRow .nmx b{display:block;font-size:13.5px;font-weight:600;color:#e8f1ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+ +'.lbRow.me .nmx b{color:#ffd76a}'
+ +'.lbRow .nmx span{display:block;font-size:10.5px;color:#7487a8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+ +'.lbRow .pt{font-size:15px;font-weight:700;color:#8fe3b0}'
+ +'.lbTip{padding:8px 16px;font-size:11px;color:#6b7c9c;line-height:1.65;border-top:1px solid rgba(255,255,255,.07)}'
+ +'.lbBtn{margin:10px 16px 16px;height:42px;border:0;border-radius:13px;background:linear-gradient(180deg,#3f8cff,#2b6ee0);color:#fff;font-size:14px;font-weight:600}'
+ +'.lbEmpty{padding:24px 10px;text-align:center;font-size:13px;color:#7c8bab}';
+
+function inject(){
+  if(document.getElementById('lbStyle')) return;
+  var s=document.createElement('style'); s.id='lbStyle'; s.textContent=CSS;
+  document.head.appendChild(s);
+}
+
+function hideOthers(){
+  ['rankOv','rank','gateRankOv'].forEach(function(id){
+    var el=document.getElementById(id); if(el&&el.classList) el.classList.remove('show','on');
+    if(el&&el.classList) el.classList.add('hidden');
+  });
+}
+
+function html(){
+  var a=all(), me=name(), mine=null, rk=0;
+  for(var i=0;i<a.length;i++){ if(a[i].name===me){ mine=a[i]; rk=i+1; break } }
+  var h='<div class="lbHd"><h3>🏆 排行榜 · 合计</h3><button class="lbX" id="lbX">×</button></div>'
+   +'<div class="lbSub">九款游戏共用一张榜，按总积分排名。改名字就等于换人，所以一直用同一个名字。</div>';
+  if(mine){
+    h+='<div class="lbMe">你是 <b>'+esc(mine.name)+'</b> · 合计 <b>'+mine.total+'</b> 分 · 第 <b>'+rk+'</b> 名</div>';
+  }else if(me){
+    h+='<div class="lbMe">你是 <b>'+esc(me)+'</b>，还没得分，玩一局就上榜</div>';
+  }
+  h+='<div class="lbList">';
+  if(!a.length) h+='<div class="lbEmpty">还没有记录，先玩一局</div>';
+  for(var j=0;j<a.length;j++){
+    var x=a[j];
+    h+='<div class="lbRow'+(j<3?' t'+(j+1):'')+(x.name===me?' me':'')+'">'
+      +'<i>'+(j+1)+'</i>'
+      +'<span class="nmx"><b>'+esc(x.name)+'</b><span>'+esc(partsTxt(x))+'</span></span>'
+      +'<span class="pt">'+x.total+'</span></div>';
+  }
+  h+='</div>'
+   +'<div class="lbTip">积分规则：消消乐每过 1 关 10 分；五子棋/象棋/围棋/军棋/跳跳棋 胜 30 分、平 10 分；你猜我画 猜中 10 分、画一轮 15 分。</div>'
+   +'<button class="lbBtn" id="lbOk">关闭</button>';
+  return h;
+}
+
+function show(){
+  inject(); hideOthers();
+  var ov=document.getElementById('lbOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='lbOv'; document.body.appendChild(ov) }
+  ov.innerHTML='<div class="lbCard">'+html()+'</div>';
+  ov.classList.add('on');
+  ov.onclick=function(e){ if(e.target===ov) close() };
+  var x=document.getElementById('lbX'); if(x) x.onclick=close;
+  var b=document.getElementById('lbOk'); if(b) b.onclick=close;
+  return ov;
+}
+function close(){ var ov=document.getElementById('lbOv'); if(ov) ov.classList.remove('on') }
+
+function seedDemo(){
+  function setUsers(k,obj){ try{ var cur=JSON.parse(localStorage.getItem(k)||'{}')||{}; if(!cur.users) cur.users={}; for(var n in obj) cur.users[n]=obj[n]; localStorage.setItem(k,JSON.stringify(cur)) }catch(e){} }
+  function setFlat(k,obj){ try{ var cur=JSON.parse(localStorage.getItem(k)||'{}')||{}; for(var n in obj) cur[n]=obj[n]; localStorage.setItem(k,JSON.stringify(cur)) }catch(e){} }
+  setUsers('pm_rank_v1',{'阿强':{cleared:9,level:10},'小美':{cleared:4,level:5},'老王':{cleared:2,level:3}});
+  setUsers('ac_rank_v1',{'阿强':{cleared:3,level:4},'小李':{cleared:6,level:7}});
+  setUsers('axw_rank_v1',{'小美':{cleared:5,level:6}});
+  setFlat('bd_rank_v1',{'小李':{w:4,l:2,d:1},'老王':{w:1,l:3,d:0},'阿强':{w:2,l:1,d:0}});
+  setFlat('dg_rank_v1',{'小美':{w:5,d:2},'阿强':{w:2,d:4}});
+  setName('阿强');
+}
+
+function auto(){
+  inject();
+  var b=document.getElementById('btnRank');
+  if(b) b.addEventListener('click',function(){ setTimeout(show,0) });
+  var g=document.getElementById('btnGateRank');
+  if(g) g.addEventListener('click',function(){ setTimeout(show,0) });
+  window.addEventListener('keydown',function(e){ if(e.key==='Escape') close() });
+  if(/lb=1/.test(location.search)) setTimeout(show,500);
+}
+
+if(/lbdemo=1/.test(location.search)) seedDemo();
+
+window.LB={all:all,rankOf:rankOf,compact:compact,show:show,close:close,name:name,setName:setName,auto:auto};
+return window.LB;
+})();
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ LB.auto() });
+else LB.auto();
+
+</script>
+<script>
 (function(){
   "use strict";
 
@@ -1034,7 +1202,7 @@
   startLevel(1);
 
   /* ================= 用户名与排行榜 ================= */
-  var RK_KEY = 'pm_rank_v1', RK_NAME = 'axw_name', RK_MODE = 'score';
+  var RK_KEY = 'pm_rank_v1', RK_NAME = 'xxl_name', RK_MODE = 'score';
   var RK_DATA = rkLoad(), rkMe = '';
   var rkWhoEl = document.getElementById('who');
   var RK_SUB = rkWhoEl ? rkWhoEl.textContent : '';
@@ -1106,6 +1274,10 @@
     var r = rkRec(rkMe);
     return '<br>' + rkEsc(rkMe) + ' 累计 <b>' + r.cleared + '</b> 关 · 本机第 <b>' + rkRankOf() + '</b> 名';
   }
+
+  /* 共用排行榜：所有游戏一张榜 */
+  rkHtml = function(limit){ return LB.compact(limit); };
+  rkRankOf = function(){ return LB.rankOf(rkMe); };
 
   var gateEl = document.getElementById('gate');
   var gateIn = document.getElementById('nameIn');
