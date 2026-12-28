@@ -41,7 +41,14 @@
   .tip{margin-top:16px;font-size:11px;line-height:1.75;color:#6b7c9c;text-align:center}
   .tip b{color:#8fb4e6;font-weight:700}
 </style>
+<style id="mob-patch">
+  html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+  body{overscroll-behavior:none;touch-action:manipulation;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  #rotTip{display:none}
+  @media (orientation:landscape) and (max-height:540px){#rotTip{display:flex;position:fixed;inset:0;z-index:99999;background:rgba(15,22,32,.94);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 17px/1.7 "PingFang SC","Microsoft YaHei",sans-serif}}
+</style>
 </head>
+
 <body>
 <div class="wrap">
   <div class="head"><span class="dot"></span><h1>消消乐三合一</h1></div>
@@ -116,5 +123,7 @@
   </a>
   <div class="tip">三款的排行榜各自独立，名字填一次就记住<br>打通关后点「🏆 排行 → 📤 分享战绩」，把链接发给<b>微信好友</b><br>好友点开就能看到你的关数，直接跟你比</div>
 </div>
+<div id="rotTip">📱 请把手机竖过来玩<br><span style="font-size:14px;opacity:.8">横屏会玩不顺手</span></div>
 </body>
+
 </html>

@@ -191,7 +191,14 @@
     background:rgba(255,176,58,.14);border:1px solid rgba(255,176,58,.45)}
   .chbar b{color:#d97b16}
 </style>
+<style id="mob-patch">
+  html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+  body{overscroll-behavior:none;touch-action:manipulation;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  #rotTip{display:none}
+  @media (orientation:landscape) and (max-height:540px){#rotTip{display:flex;position:fixed;inset:0;z-index:99999;background:rgba(15,22,32,.94);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 17px/1.7 "PingFang SC","Microsoft YaHei",sans-serif}}
+</style>
 </head>
+
 <body>
 <div class="app">
   <div class="head">
@@ -1208,5 +1215,7 @@
 
 })();
 </script>
+<div id="rotTip">📱 请把手机竖过来玩<br><span style="font-size:14px;opacity:.8">横屏会玩不顺手</span></div>
 </body>
+
 </html>
