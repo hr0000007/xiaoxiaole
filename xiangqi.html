@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>象棋 · 消消乐游戏厅</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    color:#e8eefc;
+    background:
+      radial-gradient(circle at 14% -4%, #1c2c4c 0%, rgba(28,44,76,0) 44%),
+      radial-gradient(circle at 94% 6%, #2a1b3d 0%, rgba(42,27,61,0) 40%),
+      radial-gradient(circle at 50% 108%, #10233a 0%, rgba(16,35,58,0) 46%),
+      #080c15;
+    display:flex;justify-content:center;
+  }
+  #app{width:100%;max-width:580px;padding:10px 12px 14px;display:flex;flex-direction:column;min-height:100%}
+  .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .ic{width:42px;height:42px;flex:0 0 42px;border-radius:14px;display:grid;place-items:center;font-size:22px;
+      background:linear-gradient(160deg,#1d2a44,#141c2e);border:1px solid #2a3a5c;box-shadow:0 10px 24px -14px #000}
+  h1{margin:0;font-size:17.5px;letter-spacing:1px;font-weight:900}
+  .sub{font-size:10.5px;color:#7d8db0;letter-spacing:.3px;margin-top:2px}
+  .spacer{flex:1}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  .mini{background:#151f36;border:1px solid #263354;border-radius:11px;padding:7px 10px;font-size:11.5px;color:#9fb4d6;white-space:nowrap}
+  .mini:active{transform:scale(.96)}
+  .bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  #status{flex:1;min-width:150px;font-size:12.5px;font-weight:700;color:#cddcf5;letter-spacing:.3px;line-height:1.4}
+  #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+  #cv{display:block;border-radius:16px;touch-action:none}
+  #hint{font-size:10.5px;color:#6b7c9c;text-align:center;margin-top:6px;line-height:1.5;min-height:14px}
+  .ov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;
+      background:rgba(6,10,18,.82);backdrop-filter:blur(8px)}
+  .ov.show{display:flex}
+  .card2{width:100%;max-width:360px;background:linear-gradient(180deg,#141d30,#0f1626);border:1px solid #263354;
+      border-radius:22px;padding:18px;box-shadow:0 30px 70px -30px #000}
+  .ct{font-size:18px;font-weight:900;letter-spacing:1px;margin-bottom:4px}
+  .cd{font-size:11px;color:#8496b8;line-height:1.55;margin-bottom:14px}
+  label{display:block;font-size:11px;color:#8496b8;margin:12px 0 6px;letter-spacing:.4px}
+  input{width:100%;background:#0c1424;border:1px solid #263354;border-radius:12px;color:#e8eefc;
+      padding:11px 12px;font-size:14px;font-family:inherit;outline:none}
+  input:focus{border-color:#3f8cf5}
+  .lvs{display:flex;gap:7px}
+  .lvs b{flex:1;text-align:center;padding:9px 0;border-radius:11px;background:#0c1424;border:1px solid #263354;
+      font-size:13px;font-weight:800;color:#8ea3c6}
+  .lvs b.on{background:linear-gradient(160deg,#2b6cd6,#1e4fa8);color:#fff;border-color:#3f8cf5;box-shadow:0 8px 18px -10px #3f8cf5}
+  .btnrow{display:flex;gap:9px;margin-top:16px}
+  .primary{flex:1;padding:12px;border-radius:13px;border:1px solid #3f8cf5;font-size:14px;font-weight:800;
+      background:linear-gradient(160deg,#2b6cd6,#1c4ba0);color:#fff;letter-spacing:.5px}
+  .ghost{flex:1;padding:12px;border-radius:13px;border:1px solid #2d4a76;font-size:14px;font-weight:800;
+      background:#132038;color:#b7d4ff;letter-spacing:.5px}
+  .msg{font-size:11px;color:#f0a0a0;margin-top:10px;line-height:1.5;min-height:14px}
+  .close{width:100%;margin-top:14px;padding:11px;border-radius:12px;border:1px solid #263354;background:#132038;color:#9fb4d6;font-size:13px}
+  .rk{max-height:52vh;overflow:auto;margin-top:6px}
+  .rkrow{display:flex;align-items:center;gap:9px;padding:8px 4px;border-bottom:1px solid #1b2438;font-size:12.5px}
+  .rkrow .no{width:20px;color:#5aa8ff;font-weight:900;font-size:12px}
+  .rkrow .nmx{flex:1;font-weight:700}
+  .rkrow .pt{color:#8ea3c6;font-size:11px}
+  .rkrow.me{background:#16233a;border-radius:9px}
+  #rotTip{display:none}
+  @media (orientation:landscape) and (max-height:540px){#rotTip{display:flex;position:fixed;inset:0;z-index:9999;background:rgba(15,22,32,.95);align-items:center;justify-content:center;text-align:center;padding:24px;font:600 16px/1.7 "PingFang SC","Microsoft YaHei",sans-serif}}
+</style>
+<style id="mob-patch">
+  html{-webkit-text-size-adjust:100%;overscroll-behavior:none}
+  body{overscroll-behavior:none;touch-action:manipulation;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hd">
+    <div class="ic">🀄</div>
+    <div><h1>象棋</h1><div class="sub">中国象棋 · 人机1-5级 · 可联机</div></div>
+    <div class="spacer"></div>
+    <button class="mini" id="btnRank">🏆 排行</button>
+  </div>
+  <div class="bar">
+    <span id="status">准备开始…</span>
+    <button class="mini" id="btnUndo">悔棋</button>
+    <button class="mini" id="btnRestart">重开</button>
+    <button class="mini" id="btnResign">认输</button>
+    <button class="mini" id="btnHome">换模式</button>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="hint">点棋子选中，再点落点</div>
+  
+</div>
+
+<div class="ov show" id="gate">
+  <div class="card2">
+    <div class="ct">象棋</div>
+    <div class="cd">你执红先走。点自己的棋子选中，再点目标格落子。1 级随便走，5 级会往后算四步。</div>
+    <label>你的昵称</label>
+    <input id="nick" maxlength="8" placeholder="输入昵称（记住，下次自动带出）">
+    <label>人机难度</label>
+    <div class="lvs" id="lvs"></div>
+    <div class="btnrow"><button class="primary" id="btnAI">人机对战</button></div>
+    <label>联机房间码（两位好友填一样的即可进同一局）</label>
+    <input id="room" maxlength="6" placeholder="例如 8k2p，自己定">
+    <div class="btnrow"><button class="ghost" id="btnOnline">联机对战</button></div>
+    <div class="msg" id="gmsg"></div>
+    <button class="close" id="btnBack">返回游戏厅</button>
+  </div>
+</div>
+
+<div class="ov" id="waiting">
+  <div class="card2">
+    <div class="ct">等待对手进房</div>
+    <div class="cd">把房间码发给好友，他在这款游戏里填同一个码就进来</div>
+    <div class="ct" id="roomShow" style="font-size:30px;letter-spacing:6px;text-align:center;margin:14px 0;color:#5aa8ff">----</div>
+    <div class="msg" id="wmsg">正在连接联机服务器…</div>
+    <button class="close" id="btnCancel">取消</button>
+  </div>
+</div>
+
+<div class="ov" id="rank">
+  <div class="card2">
+    <div class="ct">本机排行榜</div>
+    <div class="cd">赢一局 3 分，平局 1 分；只统计这台设备上玩过的名字</div>
+    <div class="rk" id="rkList"></div>
+    <button class="close" id="btnRankClose">关闭</button>
+  </div>
+</div>
+<div id="rotTip">📱 请把手机竖过来玩<br><span style="font-size:13px;opacity:.8">横屏会玩不顺手</span></div>
+<script>/* ===== 公共框架：昵称 / 排行 / 棋盘舞台 / 联机总线 / 对局流程 ===== */
+(function(){
+'use strict';
+var NAME_KEY='bd_name', RANK_KEY='bd_rank_v1';
+var F={}; window.F=F;
+function $(id){return document.getElementById(id)}
+F.$=$;
+function clone(o){ try{ return structuredClone(o) }catch(e){ return JSON.parse(JSON.stringify(o)) } }
+F.clone=clone;
+
+/* ---------- 排行 ---------- */
+function getRank(){ try{ return JSON.parse(localStorage.getItem(RANK_KEY)||'{}')||{} }catch(e){ return {} } }
+function putRank(o){ try{ localStorage.setItem(RANK_KEY, JSON.stringify(o)) }catch(e){} }
+F.addResult=function(name,res){
+  if(!name) return;
+  var r=getRank(); var e=r[name]||{w:0,l:0,d:0,p:0};
+  if(res===1) e.w++; else if(res===-1) e.l++; else if(res===0) e.d++; else return;
+  e.p=e.w*3+e.d; e.t=Date.now(); r[name]=e; putRank(r);
+};
+
+/* ---------- 画布 ---------- */
+var cv,ctx,CW=300,CH=300,DPR=1;
+F.resize=function(){
+  cv=$('cv'); ctx=cv.getContext('2d'); DPR=Math.min(window.devicePixelRatio||1,2.5);
+  var stage=$('stage');
+  var availW=Math.min(window.innerWidth-28,556);
+  var top=stage.getBoundingClientRect().top;
+  var availH=Math.max(180, window.innerHeight-top-70);
+  var a=(GAME.aspect||1);
+  var w=Math.min(availW,availH*a), h=w/a;
+  CW=w; CH=h;
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  F.render();
+};
+F.render=function(){
+  if(!ctx||!F.st) return;
+  ctx.clearRect(0,0,CW,CH);
+  try{ GAME.draw(ctx,F.st,CW,CH,{me:F.me,mode:F.mode,over:F.result!=null}); }catch(e){}
+};
+
+/* ---------- 联机总线：MQTT over WebSocket（房间码即主题） ---------- */
+var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+function utf8(s){ return new TextEncoder().encode(s) }
+function varint(n){ var o=[]; do{ var b=n%128; n=Math.floor(n/128); if(n>0) b|=128; o.push(b) }while(n>0); return o }
+function pkt(head,body){ return new Uint8Array([head].concat(varint(body.length),body)) }
+function mkConnect(cid){
+  var c=utf8(cid), body=[0,4,77,81,84,84,4,2,0,60, (c.length>>8)&255, c.length&255];
+  for(var i=0;i<c.length;i++) body.push(c[i]);
+  return pkt(0x10,body);
+}
+function mkSub(topic,pid){
+  var t=utf8(topic), body=[(pid>>8)&255,pid&255,(t.length>>8)&255,t.length&255];
+  for(var i=0;i<t.length;i++) body.push(t[i]);
+  body.push(0); return pkt(0x82,body);
+}
+function mkPub(topic,payload){
+  var t=utf8(topic), p=utf8(payload), body=[(t.length>>8)&255,t.length&255];
+  for(var i=0;i<t.length;i++) body.push(t[i]);
+  for(var j=0;j<p.length;j++) body.push(p[j]);
+  return pkt(0x30,body);
+}
+var TD=new TextDecoder();
+
+function Bus(topic,onMsg,onState){
+  this.topic=topic; this.onMsg=onMsg; this.onState=onState; this.q=[]; this.up=false;
+  this.bi=0; this.tries=0; this.closed=false; this.pid=Math.floor(Math.random()*60000)+1000;
+  this.cid='xxl'+Math.random().toString(36).slice(2,10);
+  this.open();
+}
+Bus.prototype.open=function(){
+  var self=this;
+  var url=BROKERS[this.bi%BROKERS.length];
+  this.onState('con','连接 '+url.replace(/^wss:\/\//,'').split(':')[0]+' …');
+  var ws;
+  try{ ws=new WebSocket(url,'mqtt') }catch(e){ return this.fail() }
+  this.ws=ws; ws.binaryType='arraybuffer';
+  var timer=setTimeout(function(){ if(!self.up){ try{ws.close()}catch(e){}; self.fail() } },7000);
+  ws.onopen=function(){ ws.send(mkConnect(self.cid)) };
+  ws.onmessage=function(ev){
+    var u=new Uint8Array(ev.data); var type=u[0]>>4;
+    if(type===2){ // CONNACK
+      clearTimeout(timer); self.up=true; self.tries=0;
+      ws.send(mkSub(self.topic,self.pid)); self.onState('up','已连上联机服务器');
+      for(var i=0;i<self.q.length;i++) ws.send(self.q[i]); self.q=[];
+      self.ping=setInterval(function(){ if(self.up){ try{ ws.send(new Uint8Array([0xC0,0])) }catch(e){} } },30000);
+      return;
+    }
+    if(type===3){
+      var i=1,b,len=0,mul=1;
+      do{ b=u[i++]; len+=(b&127)*mul; mul*=128 }while(b&128);
+      var tl=(u[i]<<8)|u[i+1]; i+=2;
+      var topic=TD.decode(u.subarray(i,i+tl)); i+=tl;
+      var payload=TD.decode(u.subarray(i,i+len-(2+tl)));
+      if(topic===self.topic){ try{ self.onMsg(JSON.parse(payload)) }catch(e){} }
+    }
+  };
+  ws.onclose=function(){ self.up=false; if(!self.closed) self.fail() };
+  ws.onerror=function(){};
+};
+Bus.prototype.fail=function(){
+  var self=this; this.up=false; this.bi++;
+  if(this.closed) return;
+  if(this.bi>=BROKERS.length*2){ this.onState('err','连不上联机服务器，换个网络再试'); return; }
+  this.onState('con','正在换备用服务器…');
+  setTimeout(function(){ self.open() },900);
+};
+Bus.prototype.send=function(obj){
+  var s=mkPub(this.topic,JSON.stringify(obj));
+  if(this.up && this.ws && this.ws.readyState===1){ try{ this.ws.send(s) }catch(e){ this.q.push(s) } }
+  else this.q.push(s);
+};
+Bus.prototype.close=function(){
+  this.closed=true; this.up=false; clearInterval(this.ping);
+  try{ this.ws&&this.ws.close() }catch(e){}
+};
+
+/* ---------- 对局状态 ---------- */
+F.mode=null; F.level=3; F.me=0; F.st=null; F.hist=[]; F.result=null;
+F.bus=null; F.peer=null; F.room=''; F.name=''; F.myId=''; F.busy=false;
+F.myId='p'+Math.random().toString(36).slice(2,8);
+
+F.status=function(){
+  var s=$('status');
+  if(!F.st){ s.textContent='准备开始…'; return }
+  var r=F.result;
+  if(r){
+    if(r.draw){ s.textContent='本局平局'; return }
+    if(F.mode==='ai') s.textContent = (r.w===F.me?'🎉 你赢了':'😅 电脑赢了');
+    else s.textContent = (r.w===F.me?'🎉 你赢了':'😅 对手赢了');
+    return;
+  }
+  if(F.mode==='ai'){
+    s.textContent = (GAME.turn(F.st)===F.me?'轮到你走':'电脑思考中…') + ' · ' + (GAME.progress?GAME.progress(F.st):'');
+  }else{
+    s.textContent = (GAME.turn(F.st)===F.me?'轮到你走':'等对手落子…');
+  }
+};
+
+/* ---------- 走子 ---------- */
+F.commit=function(mv,fromNet,n){
+  if(F.result) return;
+  var t=GAME.turn(F.st);
+  if(t==null) return;
+  F.hist.push(clone(F.st));
+  GAME.apply(F.st,mv);
+  F.result=GAME.result?GAME.result(F.st):null;
+  if(F.mode!=='ai' && !fromNet && F.bus && t===F.me){
+    F.bus.send({t:'mv',id:F.myId,n:n!=null?n:F.hist.length,m:mv});
+  }
+  F.render(); F.status();
+  if(F.result) F.finish();
+  else if(F.mode==='ai' && GAME.turn(F.st)===(1-F.me)) setTimeout(F.aiPlay,220);
+};
+F.aiPlay=function(){
+  if(F.result || F.mode!=='ai') return;
+  if(GAME.turn(F.st)!==(1-F.me)) return;
+  if(F.busy) return;
+  F.busy=true;
+  setTimeout(function(){
+    var mv=null;
+    try{ mv=GAME.ai(F.st,F.level) }catch(e){ mv=null }
+    F.busy=false;
+    if(mv==null){ mv=(GAME.moves(F.st)||[])[0]; }
+    if(mv==null) return;
+    F.hist.push(clone(F.st));
+    GAME.apply(F.st,mv);
+    F.result=GAME.result?GAME.result(F.st):null;
+    F.render(); F.status();
+    if(F.result) F.finish();
+  },GAME.thinkMs?GAME.thinkMs(F.level):260);
+};
+F.finish=function(){
+  var r=F.result; if(!r) return;
+  var res = r.draw?0:(r.w===F.me?1:-1);
+  if(F.mode==='online' && !F.reported){ /* 联机也算进本机排行 */ }
+  F.addResult(F.name,res);
+  var tip=$('hint');
+  tip.textContent = r.draw?'再来一局？点「重开」':'点「重开」继续';
+};
+
+/* ---------- 开局 ---------- */
+F.newGame=function(seed){
+  F.st=GAME.newState(seed||1);
+  F.hist=[]; F.result=null; F.busy=false;
+  F.render(); F.status();
+  if(F.mode==='ai' && GAME.turn(F.st)===(1-F.me)) setTimeout(F.aiPlay,500);
+};
+
+/* ---------- 界面事件 ---------- */
+var lv=3;
+F.init=function(){
+  var nick=$('nick');
+  F.name=(localStorage.getItem(NAME_KEY)||'').trim();
+  if(F.name) nick.value=F.name;
+  // 难度按钮
+  var box=$('lvs');
+  for(var i=1;i<=5;i++){
+    (function(n){
+      var b=document.createElement('b'); b.textContent=n; b.dataset.n=n;
+      if(n===lv) b.className='on';
+      b.onclick=function(){ lv=n; [].forEach.call(box.children,function(c){ c.className=(+c.dataset.n===lv?'on':'') }); };
+      box.appendChild(b);
+    })(i);
+  }
+  $('btnAI').onclick=function(){
+    var nm=nick.value.trim();
+    if(!nm){ $('gmsg').textContent='先输入一个昵称吧'; return }
+    F.name=nm; localStorage.setItem(NAME_KEY,nm);
+    F.level=lv; F.mode='ai'; F.me=0; F.peer=null;
+    $('gate').classList.remove('show');
+    F.resize(); F.newGame(Math.floor(Math.random()*1e9));
+  };
+  $('btnOnline').onclick=function(){
+    var nm=nick.value.trim();
+    if(!nm){ $('gmsg').textContent='先输入一个昵称吧'; return }
+    var code=($('room').value||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+    if(code.length<3){ $('gmsg').textContent='房间码至少 3 位，两位好友填一样的'; return }
+    F.name=nm; localStorage.setItem(NAME_KEY,nm);
+    F.level=lv; F.mode='online'; F.room=code;
+    $('gate').classList.remove('show');
+    $('roomShow').textContent=code.toUpperCase();
+    $('waiting').classList.add('show');
+    F.resize();
+    F.joinRoom(code);
+  };
+  $('btnCancel').onclick=function(){
+    if(F.bus){ F.bus.send({t:'bye',id:F.myId}); F.bus.close(); F.bus=null }
+    $('waiting').classList.remove('show'); $('gate').classList.add('show');
+  };
+  $('btnBack').onclick=function(){ location.href='./index.html' };
+  $('btnRestart').onclick=function(){
+    if(F.mode==='online' && F.bus){
+      if(F.startedByMe) F.beginOnline(Math.floor(Math.random()*1e9),0,true);
+      else F.bus.send({t:'rst',id:F.myId});
+      return;
+    }
+    F.newGame(Math.floor(Math.random()*1e9));
+  };
+  $('btnUndo').onclick=function(){
+    if(F.mode!=='ai'){ return }
+    if(!F.hist.length) return;
+    F.st=F.hist.pop(); F.result=null;
+    if(F.hist.length && GAME.turn(F.st)===1 && F.mode==='ai'){ F.st=F.hist.pop(); }
+    F.render(); F.status();
+  };
+  $('btnResign').onclick=function(){
+    if(!F.st||F.result) return;
+    var now=GAME.turn(F.st);
+    F.result={w:(now===F.me?1-F.me:F.me)};
+    F.render(); F.status(); F.finish();
+    if(F.bus && F.mode==='online') F.bus.send({t:'rsg',id:F.myId});
+  };
+  $('btnHome').onclick=function(){
+    if(F.bus){ F.bus.send({t:'bye',id:F.myId}); F.bus.close(); F.bus=null }
+    $('gate').classList.add('show');
+  };
+  $('btnRank').onclick=function(){ F.showRank() };
+  $('btnRankClose').onclick=function(){ $('rank').classList.remove('show') };
+  var bp=$('btnPass');
+  if(bp) bp.onclick=function(){
+    if(!F.st||F.result) return;
+    if(GAME.turn(F.st)!==F.me) return;
+    F.commit({pass:true},false);
+  };
+  // 棋盘点击
+  cv=$('cv');
+  var handler=function(ev){
+    if(!F.st||F.result||F.busy) return;
+    if(GAME.turn(F.st)!==F.me) return;
+    var r=cv.getBoundingClientRect();
+    var p = ev.touches?ev.touches[0]:ev;
+    var x=(p.clientX-r.left), y=(p.clientY-r.top);
+    var mv=null;
+    try{ mv=GAME.tap(F.st,x,y,CW,CH) }catch(e){ mv=null }
+    if(mv) F.commit(mv,false); else F.render();
+  };
+  cv.addEventListener('pointerdown',handler);
+  window.addEventListener('resize',function(){ F.resize() });
+  window.addEventListener('orientationchange',function(){ setTimeout(F.resize,300) });
+};
+F.showRank=function(){
+  var r=getRank(), arr=[];
+  for(var k in r) arr.push({n:k,v:r[k]});
+  arr.sort(function(a,b){ return (b.v.p||0)-(a.v.p||0) || (b.v.w||0)-(a.v.w||0) });
+  var box=$('rkList');
+  if(!arr.length){ box.innerHTML='<div class="rkrow"><span class="nmx" style="color:#6b7c9c">还没有记录，先赢一局吧</span></div>' }
+  else{
+    box.innerHTML=arr.map(function(e,i){
+      return '<div class="rkrow'+(e.n===F.name?' me':'')+'"><span class="no">'+(i+1)+'</span>'+
+        '<span class="nmx">'+e.n+'</span><span class="pt">'+(e.v.p||0)+'分 · '+ (e.v.w||0)+'胜'+(e.v.l||0)+'负</span></div>';
+    }).join('');
+  }
+  $('rank').classList.add('show');
+};
+
+/* ---------- 联机房间逻辑 ---------- */
+F.joinRoom=function(code){
+  var self=this;
+  var topic='xxlbd/'+GAME.key+'/'+code;
+  $('wmsg').textContent='正在连接联机服务器…';
+  F.bus=new Bus(topic, function(msg){ F.onNet(msg) }, function(stat,txt){
+    $('wmsg').textContent=txt;
+  });
+  setTimeout(function(){ F.bus.send({t:'hi',id:F.myId,n:F.name}) },1200);
+  setTimeout(function(){ if(F.mode==='online'&&!F.peer) F.bus.send({t:'hi',id:F.myId,n:F.name}) },3000);
+};
+F.peers={};
+F.onNet=function(msg){
+  if(!msg||msg.id===F.myId){
+    if(msg&&msg.id===F.myId&&msg.t==='hi'){ F.peers[F.myId]={id:F.myId,n:F.name,t:Date.now()}; F.tryStart(); }
+    return;
+  }
+  if(msg.t==='hi'){
+    var isNew=!F.peers[msg.id];
+    F.peers[msg.id]={id:msg.id,n:msg.n,t:Date.now()};
+    if(isNew) F.bus.send({t:'hi',id:F.myId,n:F.name});
+    F.tryStart();
+    return;
+  }
+  if(msg.t==='bye'){ delete F.peers[msg.id]; if(F.peer&&F.peer.id===msg.id){ F.peer=null; } return }
+  if(msg.t==='start'){ F.beginOnline(msg.seed, 1-(msg.role||0)); return }
+  if(msg.t==='mv'){
+    if(!F.st||F.result) return;
+    if(GAME.turn(F.st)===F.me) return;         // 不是对方回合，丢弃
+    if(msg.n!=null && msg.n!==F.hist.length+1) return; // 序号防错
+    F.commit(msg.m,true,msg.n);
+    return;
+  }
+  if(msg.t==='rst'){
+    if(F.startedByMe) F.beginOnline(Math.floor(Math.random()*1e9),0,true);
+    return;
+  }
+  if(msg.t==='rsg'){ if(!F.result){ var now=GAME.turn(F.st); F.result={w:F.me}; F.render(); F.status(); F.finish(); } return }
+};
+F.tryStart=function(){
+  var ids=[];
+  for(var k in F.peers) if(Date.now()-F.peers[k].t<45000) ids.push(k);
+  if(ids.length<2) return;
+  ids.sort();
+  var role=ids.indexOf(F.myId);
+  var other=F.peers[ids[1-role]];
+  F.peer=other;
+  $('waiting').classList.remove('show');
+  if(F.st) return;
+  if(role===0){
+    F.startedByMe=true;
+    var seed=Math.floor(Math.random()*1e9);
+    F.beginOnline(seed,0,true);
+  }else{
+    // 等房的 start 消息
+  }
+};
+F.beginOnline=function(seed,role,imHost){
+  F.me=role; F.mode='online'; F.result=null; F.hist=[];
+  if(imHost){ F.bus.send({t:'start',id:F.myId,seed:seed,role:role}); }
+  F.st=GAME.newState(seed||1);
+  $('hint').textContent = (role===0?'联机对局 · 你执先手':'联机对局 · 你执后手');
+  F.render(); F.status();
+};
+
+window.addEventListener('load',function(){
+  F.init();
+  F.resize();
+  F.st=GAME.newState(7);
+  F.render();
+  $('status').textContent='选择模式开始';
+  if(/demo=1/.test(location.search)){
+    F.name='预览'; F.mode='ai'; F.me=/ai=1/.test(location.search)?1:0; F.level=3;
+    $('gate').classList.remove('show');
+    F.resize(); F.newGame(12345);
+  }
+});
+})();
+
+</script>
+<script>/* 象棋（中国象棋）· 人机 5 级 · 联机 */
+var GAME=(function(){
+'use strict';
+var W=9,H=10;
+var K=1,A=2,B=3,N=4,R=5,C=6,P=7;
+var VAL={1:8000,2:180,3:180,4:420,5:900,6:450,7:110};
+var NAME={0:{1:'帅',2:'仕',3:'相',4:'马',5:'车',6:'炮',7:'兵'},1:{1:'将',2:'士',3:'象',4:'马',5:'车',6:'炮',7:'卒'}};
+
+function inB(r,c){ return r>=0&&r<H&&c>=0&&c<W }
+function sd(p){ return p>>4 }
+function tp(p){ return p&15 }
+function pal(s,r,c){ return c>=3&&c<=5 && (s===0? (r>=7&&r<=9) : (r>=0&&r<=2)) }
+
+function newState(seed){
+  var bd=new Int8Array(90);
+  var back=[5,4,3,2,1,2,3,4,5];
+  for(var c=0;c<9;c++){ bd[c]=16+back[c]; bd[81+c]=back[c] }
+  bd[1*9+1]=16+6; bd[1*9+7]=16+6;
+  bd[7*9+1]=6;    bd[7*9+7]=6;
+  for(var k=0;k<5;k++){ bd[2*9+k*2]=16+7; bd[6*9+k*2]=7 }
+  return {bd:bd,turn:0,last:null,n:0,win:null,seed:seed||1};
+}
+
+function gen(bd,s){
+  var out=[];
+  for(var i=0;i<90;i++){
+    var p=bd[i]; if(!p||sd(p)!==s) continue;
+    var r=(i/9)|0, c=i%9, t=tp(p);
+    if(t===R||t===C){
+      for(var d=0;d<4;d++){
+        var dx=[1,-1,0,0][d], dy=[0,0,1,-1][d];
+        var rr=r+dy, cc=c+dx, screen=false;
+        while(inB(rr,cc)){
+          var j=rr*9+cc, q=bd[j];
+          if(t===R){
+            if(!q) out.push({f:i,t:j});
+            else { if(sd(q)!==s) out.push({f:i,t:j}); break }
+          }else{
+            if(!q){ if(!screen) out.push({f:i,t:j}) }
+            else if(!screen) screen=true;
+            else { if(sd(q)!==s) out.push({f:i,t:j}); break }
+          }
+          rr+=dy; cc+=dx;
+        }
+      }
+    }else if(t===N){
+      var mv=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for(var k=0;k<8;k++){
+        var dr=mv[k][0], dc=mv[k][1], r2=r+dr, c2=c+dc;
+        if(!inB(r2,c2)) continue;
+        var lr=r+(Math.abs(dr)===2?dr/2:0), lc=c+(Math.abs(dc)===2?dc/2:0);
+        if(bd[lr*9+lc]) continue;
+        var j2=r2*9+c2;
+        if(!bd[j2]||sd(bd[j2])!==s) out.push({f:i,t:j2});
+      }
+    }else if(t===B){
+      var dg=[[2,2],[2,-2],[-2,2],[-2,-2]];
+      for(var k2=0;k2<4;k2++){
+        var r3=r+dg[k2][0], c3=c+dg[k2][1];
+        if(!inB(r3,c3)) continue;
+        if(s===0&&r3<5) continue; if(s===1&&r3>4) continue;
+        if(bd[(r+dg[k2][0]/2)*9+(c+dg[k2][1]/2)]) continue;
+        var j3=r3*9+c3;
+        if(!bd[j3]||sd(bd[j3])!==s) out.push({f:i,t:j3});
+      }
+    }else if(t===A){
+      var dg2=[[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(var k3=0;k3<4;k3++){
+        var r4=r+dg2[k3][0], c4=c+dg2[k3][1];
+        if(!pal(s,r4,c4)) continue;
+        var j4=r4*9+c4;
+        if(!bd[j4]||sd(bd[j4])!==s) out.push({f:i,t:j4});
+      }
+    }else if(t===K){
+      var dg3=[[1,0],[-1,0],[0,1],[0,-1]];
+      for(var k4=0;k4<4;k4++){
+        var r5=r+dg3[k4][0], c5=c+dg3[k4][1];
+        if(!pal(s,r5,c5)) continue;
+        var j5=r5*9+c5;
+        if(!bd[j5]||sd(bd[j5])!==s) out.push({f:i,t:j5});
+      }
+      // 飞将：同列无子相隔，可直接吃对方将
+      var rr6=r+(s===0?-1:1);
+      while(inB(rr6,c)){
+        var q6=bd[rr6*9+c];
+        if(q6){ if(tp(q6)===K&&sd(q6)!==s) out.push({f:i,t:rr6*9+c}); break }
+        rr6+=(s===0?-1:1);
+      }
+    }else if(t===P){
+      var fwd=(s===0?-1:1);
+      var r7=r+fwd;
+      if(inB(r7,c)){ var j7=r7*9+c; if(!bd[j7]||sd(bd[j7])!==s) out.push({f:i,t:j7}) }
+      var crossed=(s===0? r<=4 : r>=5);
+      if(crossed){
+        for(var dc2=-1;dc2<=1;dc2+=2){
+          var c7=c+dc2, r8=r;
+          if(!inB(r8,c7)) continue;
+          var j8=r8*9+c7;
+          if(!bd[j8]||sd(bd[j8])!==s) out.push({f:i,t:j8});
+        }
+      }
+    }
+  }
+  return out;
+}
+function kingIdx(bd,s){
+  var base=s===0?81:0;
+  for(var i=0;i<90;i++){ var p=bd[i]; if(p&&sd(p)===s&&tp(p)===K) return i }
+  return -1;
+}
+function attacked(bd,idx,by){
+  var ms=gen(bd,by);
+  for(var k=0;k<ms.length;k++) if(ms[k].t===idx) return true;
+  return false;
+}
+function legal(bd,s){
+  var ms=gen(bd,s), out=[];
+  for(var k=0;k<ms.length;k++){
+    var m=ms[k], f=m.f, t=m.t, cap=bd[t];
+    bd[t]=bd[f]; bd[f]=0;
+    var ki=kingIdx(bd,s);
+    var ok = ki>=0 && !attacked(bd,ki,1-s);
+    bd[f]=bd[t]; bd[t]=cap;
+    if(ok) out.push(m);
+  }
+  return out;
+}
+function evaluate(bd,s){
+  var v=0;
+  for(var i=0;i<90;i++){
+    var p=bd[i]; if(!p) continue;
+    var t=tp(p), side=sd(p), r=(i/9)|0, c=i%9;
+    var val=VAL[t];
+    if(t===P){ var crossed=(side===0? r<=4 : r>=5); if(crossed) val+=70; val += (side===0? (6-r)*8 : (r-3)*8) }
+    if(t===N||t===C){ val += (4-Math.abs(c-4))*6 }
+    if(t===R){ val += (r===0||r===9)?0:6 }
+    v += side===s? val : -val;
+  }
+  return v;
+}
+function order(bd,ms,s){
+  for(var k=0;k<ms.length;k++){
+    var m=ms[k], cap=bd[m.t];
+    m.sc = cap? VAL[tp(cap)]*10-VAL[tp(bd[m.f])] : 0;
+    if(cap && tp(cap)===K) m.sc=1e6;
+  }
+  ms.sort(function(a,b){ return b.sc-a.sc });
+}
+var nodes=0;
+function negamax(bd,s,depth,alpha,beta,deadline){
+  if(depth<=0) return evaluate(bd,s);
+  if((++nodes&255)===0 && Date.now()>deadline) return evaluate(bd,s);
+  var ms=legal(bd,s);
+  if(!ms.length) return -95000-depth;
+  order(bd,ms,s);
+  var best=-1e9;
+  for(var k=0;k<ms.length;k++){
+    var m=ms[k], f=m.f, t=m.t, cap=bd[t];
+    if(cap&&tp(cap)===K) return 90000+depth;
+    bd[t]=bd[f]; bd[f]=0;
+    var v=-negamax(bd,1-s,depth-1,-beta,-alpha,deadline);
+    bd[f]=bd[t]; bd[t]=cap;
+    if(v>best) best=v;
+    if(best>alpha) alpha=best;
+    if(alpha>=beta) break;
+    if(Date.now()>deadline) break;
+  }
+  return best;
+}
+function ai(st,level){
+  var bd=st.bd, s=st.turn;
+  var ms=legal(bd,s);
+  if(!ms.length) return null;
+  // 能直接吃将就吃
+  for(var k=0;k<ms.length;k++){ var cap=bd[ms[k].t]; if(cap&&tp(cap)===K) return ms[k] }
+  if(level===1){
+    // 新手：多数随便走，偶尔吃子
+    if(Math.random()<0.7) return ms[Math.floor(Math.random()*ms.length)];
+    var best0=null, bv0=-1;
+    for(var i=0;i<ms.length;i++){ var c0=bd[ms[i].t]; var vv=c0?VAL[tp(c0)]:0; if(vv>bv0){bv0=vv;best0=ms[i]} }
+    return best0||ms[0];
+  }
+  var depthMap={2:1,3:2,4:3,5:4};
+  var budgetMap={2:60,3:250,4:700,5:1600};
+  var maxDepth=depthMap[level]||1, budget=budgetMap[level]||100;
+  var deadline=Date.now()+budget;
+  var best=ms[0], bestVal=-1e9;
+  for(var d=1; d<=maxDepth; d++){
+    nodes=0;
+    var lb=null, lv=-1e9, alpha=-1e9;
+    var ordered=ms.slice(); order(bd,ordered,s);
+    for(var m=0;m<ordered.length;m++){
+      var mv=ordered[m], f=mv.f, t=mv.t, cap=bd[t];
+      bd[t]=bd[f]; bd[f]=0;
+      var v=-negamax(bd,1-s,d-1,-1e9,-alpha,deadline);
+      bd[f]=bd[t]; bd[t]=cap;
+      if(v>lv){ lv=v; lb=mv }
+      if(v>alpha) alpha=v;
+      if(Date.now()>deadline) break;
+    }
+    if(lb){ best=lb; bestVal=lv; ms=[best].concat(ms.filter(function(x){return x!==best})) }
+    if(Date.now()>deadline) break;
+  }
+  return best;
+}
+function apply(st,mv){
+  if(st.win) return;
+  var bd=st.bd, cap=bd[mv.t];
+  bd[mv.t]=bd[mv.f]; bd[mv.f]=0;
+  st.last=mv; st.n++;
+  if(cap&&tp(cap)===K) st.win=st.turn+1;
+  else st.turn=1-st.turn;
+}
+function result(st){
+  if(st.win) return {w:st.win-1};
+  return null;
+}
+function moves(st){ return legal(st.bd,st.turn) }
+function progress(st){ return '第 '+st.n+' 手' }
+
+function draw(ctx,st,w,h,info){
+  var cell=Math.min(w/9.6,h/10.7);
+  var x0=(w-cell*8)/2, y0=(h-cell*9)/2;
+  var g=ctx.createLinearGradient(0,0,w,h);
+  g.addColorStop(0,'#1a2740'); g.addColorStop(1,'#0f1828');
+  ctx.fillStyle=g; ctx.beginPath();
+  var R=14; ctx.moveTo(R,0); ctx.arcTo(w,0,w,h,R); ctx.arcTo(w,h,0,h,R); ctx.arcTo(0,h,0,0,R); ctx.arcTo(0,0,w,0,R); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(120,160,220,.18)'; ctx.stroke();
+  ctx.strokeStyle='rgba(150,185,235,.5)'; ctx.lineWidth=1.1;
+  for(var r=0;r<H;r++){
+    ctx.beginPath(); ctx.moveTo(x0,y0+r*cell); ctx.lineTo(x0+cell*8,y0+r*cell); ctx.stroke();
+  }
+  for(var c=0;c<W;c++){
+    if(c===0||c===8){ ctx.beginPath(); ctx.moveTo(x0+c*cell,y0); ctx.lineTo(x0+c*cell,y0+cell*9); ctx.stroke(); }
+    else{
+      ctx.beginPath(); ctx.moveTo(x0+c*cell,y0); ctx.lineTo(x0+c*cell,y0+cell*4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0+c*cell,y0+cell*5); ctx.lineTo(x0+c*cell,y0+cell*9); ctx.stroke();
+    }
+  }
+  // 九宫
+  [[0,3],[7,3]].forEach(function(p){
+    ctx.beginPath();
+    ctx.moveTo(x0+(p[1])*cell,y0+p[0]*cell); ctx.lineTo(x0+(p[1]+2)*cell,y0+(p[0]+2)*cell);
+    ctx.moveTo(x0+(p[1]+2)*cell,y0+p[0]*cell); ctx.lineTo(x0+p[1]*cell,y0+(p[0]+2)*cell);
+    ctx.stroke();
+  });
+  // 楚河汉界
+  ctx.fillStyle='rgba(150,185,235,.35)';
+  ctx.font='600 '+Math.round(cell*0.52)+'px "PingFang SC","Microsoft YaHei",serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('楚 河',x0+cell*2,y0+cell*4.5);
+  ctx.fillText('汉 界',x0+cell*6,y0+cell*4.5);
+
+  var rr=cell*0.45;
+  for(var i=0;i<90;i++){
+    var p=st.bd[i]; if(!p) continue;
+    var cx=x0+(i%9)*cell, cy=y0+((i/9)|0)*cell, side=sd(p);
+    ctx.beginPath(); ctx.arc(cx,cy,rr,0,7);
+    var gg=ctx.createRadialGradient(cx-rr*.3,cy-rr*.3,rr*.1,cx,cy,rr);
+    gg.addColorStop(0,'#fff8e8'); gg.addColorStop(1,'#e8dcc2');
+    ctx.fillStyle=gg; ctx.fill();
+    ctx.strokeStyle= side===0?'#c0392b':'#22262e'; ctx.lineWidth=Math.max(1.2,rr*0.09); ctx.stroke();
+    ctx.fillStyle= side===0?'#c0392b':'#1b2028';
+    ctx.font='700 '+Math.round(rr*1.25)+'px "Songti SC","STSong","Microsoft YaHei",serif';
+    ctx.fillText(NAME[side][tp(p)],cx,cy+rr*0.06);
+  }
+  if(st.last){
+    ctx.strokeStyle='#5aa8ff'; ctx.lineWidth=2;
+    var lx=x0+(st.last.t%9)*cell, ly=y0+((st.last.t/9)|0)*cell;
+    ctx.beginPath(); ctx.arc(lx,ly,rr*1.1,0,7); ctx.stroke();
+    ctx.strokeStyle='rgba(90,168,255,.5)';
+    ctx.beginPath(); ctx.arc(x0+(st.last.f%9)*cell,y0+((st.last.f/9)|0)*cell,rr*0.5,0,7); ctx.stroke();
+  }
+}
+function tap(st,x,y,w,h){
+  var cell=Math.min(w/9.6,h/10.7);
+  var x0=(w-cell*8)/2, y0=(h-cell*9)/2;
+  var c=Math.round((x-x0)/cell), r=Math.round((y-y0)/cell);
+  if(r<0||r>=H||c<0||c>=W) return null;
+  if(Math.abs(x-(x0+c*cell))>cell*0.52||Math.abs(y-(y0+r*cell))>cell*0.52) return null;
+  var i=r*9+c, p=st.bd[i];
+  var sel=st.sel;
+  if(p && sd(p)===st.turn){
+    st.sel=i; return null;
+  }
+  if(sel==null||sel<0) return null;
+  var ms=legal(st.bd,st.turn);
+  for(var k=0;k<ms.length;k++) if(ms[k].f===sel&&ms[k].t===i){ st.sel=-1; return {f:sel,t:i} }
+  return null;
+}
+return {
+  key:'xiangqi', title:'象棋', icon:'🀄',
+  sub:'中国象棋 · 人机1-5级 · 可联机',
+  desc:'你执红先走。点自己的棋子选中，再点目标格落子。人机 1 级随便走，5 级会算四步。',
+  hint:'点棋子选中，再点落点',
+  aspect:0.9,
+  newState:newState, turn:function(s){return s.turn}, apply:apply, result:result,
+  moves:moves, ai:ai, draw:draw, tap:tap, progress:progress,
+  thinkMs:function(){ return 160 }
+};
+})();
+</script>
+</body>
+</html>

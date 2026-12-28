@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>消消乐三合一</title>
+<title>小游戏八合一</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;min-height:100%}
@@ -22,6 +22,8 @@
   .dot{width:9px;height:9px;border-radius:3px;background:#5aa8ff;box-shadow:0 0 12px #5aa8ff}
   h1{margin:0;font-size:22px;letter-spacing:1.5px;font-weight:900}
   .sub{margin:0 0 20px 20px;font-size:11.5px;color:#7d8db0;letter-spacing:.4px}
+  .sec{margin:22px 0 12px;font-size:12px;color:#7d8db0;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+  .sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#26355a,rgba(38,53,90,0))}
   .card{
     display:flex;align-items:center;gap:13px;text-decoration:none;color:inherit;
     background:linear-gradient(180deg,#151d31 0%,#111827 100%);
@@ -51,11 +53,12 @@
 
 <body>
 <div class="wrap">
-  <div class="head"><span class="dot"></span><h1>消消乐三合一</h1></div>
-  <p class="sub">挑一个进去，填个名字就能玩</p>
+  <div class="head"><span class="dot"></span><h1>小游戏八合一</h1></div>
+  <p class="sub">三款消消乐 + 五款棋类，填个名字就能玩，人机 1-5 级，还能联机</p>
 
+  <div class="sec">消消乐</div>
   <a class="card" href="./panda.html">
-    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="av">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
         <defs><linearGradient id="pgBG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fff7"/><stop offset="1" stop-color="#bff0d5"/></linearGradient></defs>
         <rect width="40" height="40" rx="13" fill="url(#pgBG)"/>
         <circle cx="13" cy="10.2" r="4.9" fill="#2f3f37"/>
@@ -79,10 +82,9 @@
     <div class="go">▶</div>
   </a>
   <a class="card" href="./arrow.html">
-    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="av">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="acBG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b4ec"/><stop offset="1" stop-color="#1a6b9f"/></linearGradient>
-          <linearGradient id="acAR" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eaf9ff"/></linearGradient>
         </defs>
         <rect width="40" height="40" rx="13" fill="url(#acBG)"/>
         <g fill="#ffffff" opacity="0.22">
@@ -102,7 +104,7 @@
     <div class="go">▶</div>
   </a>
   <a class="card" href="./tangle.html">
-    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" class="av">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="wrBG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#20314f"/><stop offset="1" stop-color="#0d1524"/></linearGradient>
           <linearGradient id="wrL1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5db1"/><stop offset="1" stop-color="#ffd93b"/></linearGradient>
@@ -116,12 +118,80 @@
       </svg></div>
     <div class="info">
       <div class="nm">缠绕箭头</div>
-      <div class="ds">粗线绕成一团，找准头一个个拆</div>
+      <div class="ds">线绕成一团，找准头一个个拆</div>
       <div class="tg">最密 · 55 条以上</div>
     </div>
     <div class="go">▶</div>
   </a>
-  <div class="tip">三款的排行榜各自独立，名字填一次就记住<br>打通关后点「🏆 排行 → 📤 分享战绩」，把链接发给<b>微信好友</b><br>好友点开就能看到你的关数，直接跟你比</div>
+
+  <div class="sec">棋类 · 人机 1-5 级 / 联机</div>
+  <a class="card" href="./gomoku.html">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="bg-gomoku" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#111a2b"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#bg-gomoku)"/>
+      <text x="20" y="27" font-size="20" text-anchor="middle">⚫</text>
+    </svg></div>
+    <div class="info">
+      <div class="nm">五子棋</div>
+      <div class="ds">点棋盘交叉点落子</div>
+      <div class="tg">15×15 · 五连即胜</div>
+    </div>
+    <div class="go">▶</div>
+  </a>
+  <a class="card" href="./xiangqi.html">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="bg-xiangqi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#111a2b"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#bg-xiangqi)"/>
+      <text x="20" y="27" font-size="20" text-anchor="middle">🀄</text>
+    </svg></div>
+    <div class="info">
+      <div class="nm">象棋</div>
+      <div class="ds">点棋子选中，再点落点</div>
+      <div class="tg">标准规则 · 红先</div>
+    </div>
+    <div class="go">▶</div>
+  </a>
+  <a class="card" href="./go.html">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="bg-go" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#111a2b"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#bg-go)"/>
+      <text x="20" y="27" font-size="20" text-anchor="middle">⚪</text>
+    </svg></div>
+    <div class="info">
+      <div class="nm">围棋</div>
+      <div class="ds">点交叉点落子；“停一手”可虚手，双方都停就数子</div>
+      <div class="tg">9 路 · 数子</div>
+    </div>
+    <div class="go">▶</div>
+  </a>
+  <a class="card" href="./junqi.html">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="bg-junqi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#111a2b"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#bg-junqi)"/>
+      <text x="20" y="27" font-size="20" text-anchor="middle">🎖️</text>
+    </svg></div>
+    <div class="info">
+      <div class="nm">军棋</div>
+      <div class="ds">点暗子翻开；点自己的子，再点相邻格走或吃</div>
+      <div class="tg">暗棋翻翻棋</div>
+    </div>
+    <div class="go">▶</div>
+  </a>
+  <a class="card" href="./checkers.html">
+    <div class="av"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="bg-checkers" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#243a5e"/><stop offset="1" stop-color="#111a2b"/></linearGradient></defs>
+      <rect width="40" height="40" rx="13" fill="url(#bg-checkers)"/>
+      <text x="20" y="27" font-size="20" text-anchor="middle">🔴</text>
+    </svg></div>
+    <div class="info">
+      <div class="nm">跳跳棋</div>
+      <div class="ds">点自己的子，再点可去的空位</div>
+      <div class="tg">121 点星盘</div>
+    </div>
+    <div class="go">▶</div>
+  </a>
+
+  <div class="tip">每个游戏的排行榜各自独立，名字填一次就记住<br>联机：两人在同一款游戏里填<b>同一个房间码</b>就能对局<br>转发到微信：把链接发好友，点开直接玩</div>
 </div>
 <div id="rotTip">📱 请把手机竖过来玩<br><span style="font-size:14px;opacity:.8">横屏会玩不顺手</span></div>
 </body>
